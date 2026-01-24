@@ -10,6 +10,10 @@
     <div class="slot-machine">
         <h1>⚡ Lightning Slots ⚡</h1>
 
+        <div class="wallet-status" id="wallet-status">
+            <button id="connect-wallet" class="wallet-btn">Connect Alby Wallet</button>
+        </div>
+
         <div class="balance-display">
             <span class="label">Bank:</span>
             <span id="balance">1,000,000</span>
@@ -41,6 +45,11 @@
         <button id="spin-btn" class="spin-button">SPIN</button>
 
         <div id="message" class="message"></div>
+
+        <div class="cashout-section">
+            <button id="cashout-btn" class="cashout-button" disabled>Cash Out</button>
+            <div id="cashout-status" class="cashout-status"></div>
+        </div>
 
         <div class="paytable">
             <h3>Payouts</h3>

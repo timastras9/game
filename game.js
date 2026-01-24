@@ -183,6 +183,89 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
+// WebLN / Alby Integration
+let webln = null;
+let walletConnected = false;
+const connectBtn = document.getElementById('connect-wallet');
+const cashoutBtn = document.getElementById('cashout-btn');
+const cashoutStatus = document.getElementById('cashout-status');
+const walletStatus = document.getElementById('wallet-status');
+
+async function connectWallet() {
+    if (typeof window.webln === 'undefined') {
+        alert('Alby wallet not detected!\n\nInstall from: https://getalby.com');
+        window.open('https://getalby.com', '_blank');
+        return;
+    }
+
+    try {
+        await window.webln.enable();
+        webln = window.webln;
+        walletConnected = true;
+
+        connectBtn.textContent = 'Wallet Connected';
+        connectBtn.classList.add('connected');
+        connectBtn.disabled = true;
+        cashoutBtn.disabled = false;
+
+        console.log('Alby wallet connected!');
+    } catch (err) {
+        console.error('Failed to connect wallet:', err);
+        alert('Failed to connect to Alby. Please try again.');
+    }
+}
+
+async function cashOut() {
+    if (!walletConnected || balance <= 0) {
+        cashoutStatus.textContent = 'Nothing to cash out!';
+        return;
+    }
+
+    const amount = balance;
+    cashoutStatus.textContent = `Requesting invoice for ${formatNumber(amount)} sats...`;
+
+    try {
+        // Ask user to create an invoice via their Alby wallet
+        const invoice = await webln.makeInvoice({
+            amount: amount,
+            defaultMemo: `Lightning Slots cashout: ${formatNumber(amount)} sats`
+        });
+
+        cashoutStatus.innerHTML = `
+            Invoice created for ${formatNumber(amount)} sats!<br>
+            <small style="color: #f7931a;">To complete: you need a funded Lightning backend to pay this invoice.</small><br>
+            <small style="word-break: break-all; color: #666;">${invoice.paymentRequest.substring(0, 40)}...</small>
+        `;
+
+        // In a real setup, you'd send this invoice to your backend:
+        // await fetch('/api/payout', { method: 'POST', body: JSON.stringify({ invoice: invoice.paymentRequest }) });
+
+        // For now, just log it
+        console.log('Cashout invoice:', invoice.paymentRequest);
+
+        // Reset balance after successful invoice creation
+        // (In production, only reset after backend confirms payment)
+        // balance = 0;
+        // updateDisplay();
+
+    } catch (err) {
+        console.error('Cashout failed:', err);
+        cashoutStatus.textContent = 'Cashout cancelled or failed. Try again.';
+    }
+}
+
+connectBtn.addEventListener('click', connectWallet);
+cashoutBtn.addEventListener('click', cashOut);
+
+// Auto-detect Alby
+window.addEventListener('load', () => {
+    if (typeof window.webln !== 'undefined') {
+        connectBtn.textContent = 'Connect Alby Wallet';
+    } else {
+        connectBtn.textContent = 'Get Alby Wallet';
+    }
+});
+
 // Initialize
 updateDisplay();
 console.log('Lightning Slots loaded! Bank: 1,000,000 sats');

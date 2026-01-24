@@ -190,6 +190,67 @@ h1 {
     50% { transform: scale(1.1); }
 }
 
+.wallet-status {
+    margin-bottom: 15px;
+}
+
+.wallet-btn {
+    padding: 10px 20px;
+    border-radius: 20px;
+    border: 2px solid #f7931a;
+    background: transparent;
+    color: #f7931a;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.wallet-btn:hover {
+    background: #f7931a;
+    color: #1a1a2e;
+}
+
+.wallet-btn.connected {
+    background: #00ff88;
+    border-color: #00ff88;
+    color: #1a1a2e;
+    cursor: default;
+}
+
+.cashout-section {
+    margin-bottom: 20px;
+}
+
+.cashout-button {
+    padding: 12px 30px;
+    border-radius: 25px;
+    border: 2px solid #00ff88;
+    background: transparent;
+    color: #00ff88;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.cashout-button:hover:not(:disabled) {
+    background: #00ff88;
+    color: #1a1a2e;
+    box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
+}
+
+.cashout-button:disabled {
+    border-color: #555;
+    color: #555;
+    cursor: not-allowed;
+}
+
+.cashout-status {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    color: #888;
+}
+
 .paytable {
     background: rgba(0, 0, 0, 0.3);
     padding: 15px;

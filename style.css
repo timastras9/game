@@ -1,0 +1,216 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #fff;
+}
+
+.slot-machine {
+    background: linear-gradient(145deg, #2d2d44, #1a1a2e);
+    border-radius: 20px;
+    padding: 40px;
+    box-shadow:
+        0 0 60px rgba(255, 200, 0, 0.3),
+        inset 0 0 30px rgba(0, 0, 0, 0.5);
+    border: 3px solid #ffd700;
+    text-align: center;
+    max-width: 500px;
+}
+
+h1 {
+    color: #ffd700;
+    text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+    margin-bottom: 20px;
+    font-size: 2rem;
+}
+
+.balance-display {
+    background: #0a0a15;
+    padding: 15px 30px;
+    border-radius: 10px;
+    margin-bottom: 30px;
+    font-size: 1.5rem;
+    border: 2px solid #ffd700;
+}
+
+.balance-display .label {
+    color: #888;
+    margin-right: 10px;
+}
+
+#balance {
+    color: #00ff88;
+    font-weight: bold;
+}
+
+.sats {
+    color: #f7931a;
+    margin-left: 5px;
+    font-size: 0.9em;
+}
+
+.reels-container {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 30px;
+    background: #0a0a15;
+    padding: 20px;
+    border-radius: 15px;
+    border: 3px solid #333;
+}
+
+.reel {
+    width: 100px;
+    height: 100px;
+    background: linear-gradient(180deg, #1a1a2e, #2d2d44, #1a1a2e);
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 2px solid #555;
+    overflow: hidden;
+}
+
+.symbol {
+    font-size: 3.5rem;
+    transition: transform 0.1s;
+}
+
+.reel.spinning .symbol {
+    animation: spin 0.1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: translateY(-100%); opacity: 0; }
+    50% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(100%); opacity: 0; }
+}
+
+.bet-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.bet-btn {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(145deg, #ffd700, #b8860b);
+    color: #1a1a2e;
+    font-size: 1.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.bet-btn:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+}
+
+.bet-btn:active {
+    transform: scale(0.95);
+}
+
+.bet-display {
+    background: #0a0a15;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 1.2rem;
+    border: 2px solid #555;
+}
+
+#bet-amount {
+    color: #ffd700;
+    font-weight: bold;
+}
+
+.spin-button {
+    width: 200px;
+    height: 60px;
+    border-radius: 30px;
+    border: none;
+    background: linear-gradient(145deg, #ff4444, #cc0000);
+    color: white;
+    font-size: 1.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    margin-bottom: 20px;
+}
+
+.spin-button:hover:not(:disabled) {
+    transform: scale(1.05);
+    box-shadow: 0 0 30px rgba(255, 0, 0, 0.5);
+}
+
+.spin-button:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.spin-button:disabled {
+    background: #555;
+    cursor: not-allowed;
+}
+
+.message {
+    min-height: 30px;
+    font-size: 1.2rem;
+    margin-bottom: 20px;
+    font-weight: bold;
+}
+
+.message.win {
+    color: #00ff88;
+    text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+    animation: pulse 0.5s ease-in-out 3;
+}
+
+.message.lose {
+    color: #ff6666;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+
+.paytable {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 15px;
+    border-radius: 10px;
+    border: 1px solid #444;
+}
+
+.paytable h3 {
+    color: #ffd700;
+    margin-bottom: 10px;
+    font-size: 1rem;
+}
+
+.payout-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 10px;
+    font-size: 0.9rem;
+}
+
+.payout-row span:last-child {
+    color: #00ff88;
+    font-weight: bold;
+}

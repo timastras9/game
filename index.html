@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lightning Slots</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="slot-machine">
+        <h1>⚡ Lightning Slots ⚡</h1>
+
+        <div class="balance-display">
+            <span class="label">Bank:</span>
+            <span id="balance">1,000,000</span>
+            <span class="sats">sats</span>
+        </div>
+
+        <div class="reels-container">
+            <div class="reel" id="reel1">
+                <div class="symbol">🍒</div>
+            </div>
+            <div class="reel" id="reel2">
+                <div class="symbol">🍒</div>
+            </div>
+            <div class="reel" id="reel3">
+                <div class="symbol">🍒</div>
+            </div>
+        </div>
+
+        <div class="bet-controls">
+            <button id="bet-down" class="bet-btn">-</button>
+            <div class="bet-display">
+                <span class="label">Bet:</span>
+                <span id="bet-amount">100</span>
+                <span class="sats">sats</span>
+            </div>
+            <button id="bet-up" class="bet-btn">+</button>
+        </div>
+
+        <button id="spin-btn" class="spin-button">SPIN</button>
+
+        <div id="message" class="message"></div>
+
+        <div class="paytable">
+            <h3>Payouts</h3>
+            <div class="payout-row"><span>7️⃣ 7️⃣ 7️⃣</span><span>50x</span></div>
+            <div class="payout-row"><span>💎 💎 💎</span><span>25x</span></div>
+            <div class="payout-row"><span>🍀 🍀 🍀</span><span>10x</span></div>
+            <div class="payout-row"><span>🍋 🍋 🍋</span><span>5x</span></div>
+            <div class="payout-row"><span>🍒 🍒 🍒</span><span>3x</span></div>
+            <div class="payout-row"><span>🍒 🍒 ✖️</span><span>2x</span></div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>

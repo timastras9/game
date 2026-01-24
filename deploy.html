@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deploy FlashSlots</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #1a1a2e, #0f0f1a);
+            font-family: system-ui, sans-serif;
+            color: #fff;
+        }
+        .container {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        h1 { color: #ffd700; margin-bottom: 20px; }
+        .status {
+            background: #0a0a15;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-family: monospace;
+            text-align: left;
+            min-height: 100px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        button {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.2s;
+        }
+        .deploy-btn {
+            background: linear-gradient(145deg, #00ff88, #00cc66);
+            color: #000;
+        }
+        .deploy-btn:hover { transform: scale(1.05); }
+        .deploy-btn:disabled { background: #333; color: #666; cursor: not-allowed; }
+        .fund-btn {
+            background: linear-gradient(145deg, #f7931a, #cc7a00);
+            color: #000;
+        }
+        .fund-btn:hover { transform: scale(1.05); }
+        .play-btn {
+            background: linear-gradient(145deg, #ff0080, #cc0066);
+            color: #fff;
+        }
+        input {
+            padding: 10px 20px;
+            font-size: 1rem;
+            border-radius: 10px;
+            border: 1px solid #333;
+            background: #0a0a15;
+            color: #fff;
+            width: 200px;
+            margin: 10px;
+        }
+        a { color: #00ffff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Deploy FlashSlots Contract</h1>
+        <p>Deploy the slot machine contract to RSK Mainnet</p>
+
+        <div class="status" id="status">Ready to deploy...</div>
+
+        <button class="deploy-btn" id="deploy-btn" onclick="deploy()">
+            Connect & Deploy
+        </button>
+
+        <div id="fund-section" style="display:none;">
+            <h3 style="margin-top:20px;">Fund House Bank</h3>
+            <input type="text" id="fund-amount" placeholder="RBTC amount" value="0.1">
+            <button class="fund-btn" onclick="fundHouseBank()">Fund Contract</button>
+        </div>
+
+        <div id="play-section" style="display:none;">
+            <button class="play-btn" onclick="window.location.href='index.html'">
+                Play Now!
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js"></script>
+    <script>
+        // Contract bytecode and ABI from Hardhat compilation
+        const CONTRACT_ABI = [
+            "constructor()",
+            "function houseBank() view returns (uint256)",
+            "function deposit() external payable",
+            "function withdraw(uint256 amount) external",
+            "function spin() external payable",
+            "function flashLoanSpin(uint256 loanAmount, uint256 betAmount, uint256 numSpins) external",
+            "function getHouseBank() external view returns (uint256)",
+            "function owner() view returns (address)",
+            "event Deposit(address indexed depositor, uint256 amount)",
+            "event Spin(address indexed player, uint256 bet, uint8[3] result, uint256 payout)"
+        ];
+
+        let provider, signer, contract, contractAddress;
+
+        const RSK_MAINNET = {
+            chainId: '0x1e',
+            chainName: 'RSK Mainnet',
+            rpcUrls: ['https://public-node.rsk.co'],
+            nativeCurrency: { name: 'RBTC', symbol: 'RBTC', decimals: 18 },
+            blockExplorerUrls: ['https://explorer.rsk.co']
+        };
+
+        function log(msg) {
+            document.getElementById('status').textContent += msg + '\n';
+            console.log(msg);
+        }
+
+        async function deploy() {
+            const btn = document.getElementById('deploy-btn');
+            btn.disabled = true;
+            document.getElementById('status').textContent = '';
+
+            try {
+                if (!window.ethereum) {
+                    throw new Error('MetaMask not detected!');
+                }
+
+                log('Connecting to MetaMask...');
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                log('Connected: ' + accounts[0]);
+
+                // Switch to RSK
+                try {
+                    await window.ethereum.request({
+                        method: 'wallet_switchEthereumChain',
+                        params: [{ chainId: RSK_MAINNET.chainId }]
+                    });
+                } catch (e) {
+                    if (e.code === 4902) {
+                        await window.ethereum.request({
+                            method: 'wallet_addEthereumChain',
+                            params: [RSK_MAINNET]
+                        });
+                    }
+                }
+                log('Connected to RSK Mainnet');
+
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                signer = provider.getSigner();
+
+                const balance = await provider.getBalance(accounts[0]);
+                log('Balance: ' + ethers.utils.formatEther(balance) + ' RBTC');
+
+                // Fetch bytecode from artifacts
+                log('Fetching contract bytecode...');
+                const response = await fetch('./artifacts/contracts/FlashSlots.sol/FlashSlots.json');
+                const artifact = await response.json();
+
+                log('Deploying FlashSlots contract...');
+                const factory = new ethers.ContractFactory(artifact.abi, artifact.bytecode, signer);
+                contract = await factory.deploy();
+
+                log('Transaction sent: ' + contract.deployTransaction.hash);
+                log('Waiting for confirmation...');
+
+                await contract.deployed();
+                contractAddress = contract.address;
+
+                log('');
+                log('SUCCESS! Contract deployed to:');
+                log(contractAddress);
+                log('');
+                log('View on explorer:');
+                log('https://explorer.rsk.co/address/' + contractAddress);
+
+                // Save to localStorage
+                localStorage.setItem('flashSlotsContract', contractAddress);
+                log('');
+                log('Contract address saved! You can now play.');
+
+                document.getElementById('fund-section').style.display = 'block';
+                document.getElementById('play-section').style.display = 'block';
+                btn.textContent = 'Deployed!';
+
+            } catch (err) {
+                log('ERROR: ' + err.message);
+                btn.disabled = false;
+            }
+        }
+
+        async function fundHouseBank() {
+            const amount = document.getElementById('fund-amount').value;
+            if (!amount || !contract) return;
+
+            try {
+                log('');
+                log('Funding house bank with ' + amount + ' RBTC...');
+
+                const tx = await signer.sendTransaction({
+                    to: contractAddress,
+                    value: ethers.utils.parseEther(amount)
+                });
+
+                log('Transaction: ' + tx.hash);
+                await tx.wait();
+
+                const houseBank = await contract.getHouseBank();
+                log('House bank now: ' + ethers.utils.formatEther(houseBank) + ' RBTC');
+                log('');
+                log('Ready to play!');
+
+            } catch (err) {
+                log('ERROR: ' + err.message);
+            }
+        }
+
+        // Check if already deployed
+        const saved = localStorage.getItem('flashSlotsContract');
+        if (saved) {
+            document.getElementById('status').textContent =
+                'Previously deployed contract found:\n' + saved +
+                '\n\nClick Deploy to deploy a new one, or go play!';
+            document.getElementById('play-section').style.display = 'block';
+        }
+    </script>
+</body>
+</html>

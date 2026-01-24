@@ -15,12 +15,14 @@ module.exports = {
     rskMainnet: {
       url: "https://public-node.rsk.co",
       chainId: 30,
-      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : []
+      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
+      gasPrice: 60000000
     },
     rskTestnet: {
       url: "https://public-node.testnet.rsk.co",
       chainId: 31,
-      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : []
+      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
+      gasPrice: 60000000
     }
   }
 };

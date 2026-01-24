@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flash Slots - RSK Testnet</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #1a1a2e, #0f0f1a);
+            font-family: system-ui, sans-serif;
+            color: #fff;
+        }
+        .container {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 700px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        h1 { color: #00ff88; margin-bottom: 10px; }
+        .subtitle { color: #888; margin-bottom: 30px; }
+        .step {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px 0;
+            text-align: left;
+        }
+        .step h3 { color: #ffd700; margin-bottom: 10px; }
+        .step p { color: #aaa; line-height: 1.6; }
+        .status {
+            background: #0a0a15;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-family: monospace;
+            text-align: left;
+            min-height: 120px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-size: 0.9rem;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.2s;
+        }
+        .primary { background: linear-gradient(145deg, #00ff88, #00cc66); color: #000; }
+        .secondary { background: linear-gradient(145deg, #f7931a, #cc7a00); color: #000; }
+        .play { background: linear-gradient(145deg, #ff0080, #cc0066); color: #fff; }
+        button:hover { transform: scale(1.05); }
+        button:disabled { background: #333; color: #666; cursor: not-allowed; transform: none; }
+        a { color: #00ffff; }
+        input {
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: 1px solid #333;
+            background: #0a0a15;
+            color: #fff;
+            width: 150px;
+            margin: 5px;
+        }
+        .warning {
+            background: rgba(255,200,0,0.1);
+            border: 1px solid #ffd700;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Flash Slots - RSK Testnet</h1>
+        <p class="subtitle">Test with free tRBTC - no real money needed!</p>
+
+        <div class="step">
+            <h3>Step 1: Get Free Testnet RBTC</h3>
+            <p>Visit the RSK faucet to get free tRBTC for testing:</p>
+            <button class="secondary" onclick="window.open('https://faucet.rsk.co/', '_blank')">
+                Open RSK Faucet
+            </button>
+        </div>
+
+        <div class="step">
+            <h3>Step 2: Connect & Deploy</h3>
+            <p>Connect MetaMask and deploy the FlashSlots contract to testnet.</p>
+        </div>
+
+        <div class="status" id="status">Ready. Click "Connect & Deploy" to start...</div>
+
+        <button class="primary" id="deploy-btn" onclick="deployContract()">Connect & Deploy</button>
+
+        <div class="step" id="fund-step" style="display:none;">
+            <h3>Step 3: Fund House Bank</h3>
+            <p>Add tRBTC to the house bank (this is what you can win from):</p>
+            <input type="text" id="fund-amount" value="0.01" placeholder="tRBTC">
+            <button class="secondary" onclick="fundHouseBank()">Fund Contract</button>
+        </div>
+
+        <div class="step" id="flash-step" style="display:none;">
+            <h3>Step 4: Flash Loan Spin!</h3>
+            <p>Borrow tRBTC, spin the slots, win or the transaction reverts:</p>
+            <input type="text" id="loan-amount" value="0.005" placeholder="Loan amount">
+            <input type="text" id="bet-amount" value="0.001" placeholder="Bet per spin">
+            <button class="play" onclick="flashLoanSpin()">Flash Loan Spin!</button>
+        </div>
+
+        <div id="play-section" style="display:none; margin-top: 20px;">
+            <button class="play" onclick="window.location.href='index.html'" style="font-size: 1.2rem; padding: 20px 40px;">
+                Play Full Game
+            </button>
+        </div>
+
+        <div class="warning">
+            <strong>Testnet Only:</strong> This uses fake tRBTC with no real value.
+            Perfect for learning how flash loans work!
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+    <script>
+        const RSK_TESTNET = {
+            chainId: '0x1f', // 31
+            chainName: 'RSK Testnet',
+            rpcUrls: ['https://public-node.testnet.rsk.co'],
+            nativeCurrency: { name: 'tRBTC', symbol: 'tRBTC', decimals: 18 },
+            blockExplorerUrls: ['https://explorer.testnet.rsk.co']
+        };
+
+        const CONTRACT_ABI = [
+            "constructor()",
+            "function houseBank() view returns (uint256)",
+            "function deposit() external payable",
+            "function withdraw(uint256 amount) external",
+            "function spin() external payable",
+            "function flashLoanSpin(uint256 loanAmount, uint256 betAmount, uint256 numSpins) external",
+            "function getHouseBank() external view returns (uint256)",
+            "function owner() view returns (address)",
+            "event Deposit(address indexed depositor, uint256 amount)",
+            "event Spin(address indexed player, uint256 bet, uint8[3] result, uint256 payout)",
+            "event FlashLoan(address indexed borrower, uint256 amount, uint256 fee)"
+        ];
+
+        let provider, signer, contract, contractAddress, userAddress;
+
+        function log(msg) {
+            const status = document.getElementById('status');
+            status.textContent += msg + '\n';
+            status.scrollTop = status.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('status').textContent = '';
+        }
+
+        async function deployContract() {
+            const btn = document.getElementById('deploy-btn');
+            btn.disabled = true;
+            clearLog();
+
+            try {
+                if (!window.ethereum) throw new Error('MetaMask not found!');
+
+                log('Connecting to MetaMask...');
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                userAddress = accounts[0];
+                log('Address: ' + userAddress.slice(0, 10) + '...');
+
+                // Switch to RSK Testnet
+                try {
+                    await window.ethereum.request({
+                        method: 'wallet_switchEthereumChain',
+                        params: [{ chainId: RSK_TESTNET.chainId }]
+                    });
+                } catch (e) {
+                    if (e.code === 4902) {
+                        await window.ethereum.request({
+                            method: 'wallet_addEthereumChain',
+                            params: [RSK_TESTNET]
+                        });
+                    } else throw e;
+                }
+                log('Connected to RSK Testnet');
+
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                signer = provider.getSigner();
+
+                const balance = await provider.getBalance(userAddress);
+                log('Balance: ' + ethers.utils.formatEther(balance) + ' tRBTC');
+
+                if (balance.lt(ethers.utils.parseEther('0.001'))) {
+                    log('');
+                    log('Need tRBTC! Get some from the faucet first.');
+                    btn.disabled = false;
+                    return;
+                }
+
+                log('');
+                log('Fetching contract bytecode...');
+                const response = await fetch('./artifacts/contracts/FlashSlots.sol/FlashSlots.json');
+                const artifact = await response.json();
+
+                log('Deploying FlashSlots contract...');
+                const factory = new ethers.ContractFactory(artifact.abi, artifact.bytecode, signer);
+                contract = await factory.deploy({ gasLimit: 3000000, gasPrice: 60000000 });
+
+                log('TX: ' + contract.deployTransaction.hash.slice(0, 20) + '...');
+                log('Waiting for confirmation...');
+
+                await contract.deployed();
+                contractAddress = contract.address;
+
+                log('');
+                log('SUCCESS! Deployed to:');
+                log(contractAddress);
+
+                localStorage.setItem('flashSlotsTestnet', contractAddress);
+
+                document.getElementById('fund-step').style.display = 'block';
+                document.getElementById('flash-step').style.display = 'block';
+                document.getElementById('play-section').style.display = 'block';
+                btn.textContent = 'Deployed!';
+
+            } catch (err) {
+                log('ERROR: ' + (err.reason || err.message));
+                btn.disabled = false;
+            }
+        }
+
+        async function fundHouseBank() {
+            const amount = document.getElementById('fund-amount').value;
+            if (!contract || !amount) return;
+
+            try {
+                log('');
+                log('Funding house bank with ' + amount + ' tRBTC...');
+
+                const tx = await signer.sendTransaction({
+                    to: contractAddress,
+                    value: ethers.utils.parseEther(amount),
+                    gasLimit: 100000,
+                    gasPrice: 60000000
+                });
+
+                log('TX: ' + tx.hash.slice(0, 20) + '...');
+                await tx.wait();
+
+                const houseBank = await contract.getHouseBank();
+                log('House bank: ' + ethers.utils.formatEther(houseBank) + ' tRBTC');
+
+            } catch (err) {
+                log('ERROR: ' + (err.reason || err.message));
+            }
+        }
+
+        async function flashLoanSpin() {
+            if (!contract) {
+                log('Deploy contract first!');
+                return;
+            }
+
+            const loanAmt = document.getElementById('loan-amount').value;
+            const betAmt = document.getElementById('bet-amount').value;
+
+            try {
+                log('');
+                log('=== FLASH LOAN SPIN ===');
+                log('Borrowing: ' + loanAmt + ' tRBTC');
+                log('Bet per spin: ' + betAmt + ' tRBTC');
+                log('Spins: 5');
+                log('');
+
+                const loanWei = ethers.utils.parseEther(loanAmt);
+                const betWei = ethers.utils.parseEther(betAmt);
+
+                log('Sending flash loan transaction...');
+                const tx = await contract.flashLoanSpin(loanWei, betWei, 5, {
+                    gasLimit: 500000,
+                    gasPrice: 60000000
+                });
+
+                log('TX: ' + tx.hash.slice(0, 20) + '...');
+                log('Waiting...');
+
+                const receipt = await tx.wait();
+
+                log('');
+                log('SUCCESS! Flash loan completed!');
+
+                // Parse events
+                for (const event of receipt.events || []) {
+                    if (event.event === 'Spin') {
+                        const [player, bet, result, payout] = event.args;
+                        const symbols = ['🍒', '🍋', '🍀', '💎', '7️⃣'];
+                        const display = result.map(r => symbols[r] || '?').join(' ');
+                        const payoutEth = ethers.utils.formatEther(payout);
+                        log('Spin: ' + display + ' => ' + (payout.gt(0) ? '+' + payoutEth : '0') + ' tRBTC');
+                    }
+                    if (event.event === 'FlashLoan') {
+                        const fee = ethers.utils.formatEther(event.args.fee);
+                        log('Flash loan fee paid: ' + fee + ' tRBTC');
+                    }
+                }
+
+                const newBalance = await provider.getBalance(userAddress);
+                log('');
+                log('Your balance: ' + ethers.utils.formatEther(newBalance) + ' tRBTC');
+
+            } catch (err) {
+                log('');
+                if (err.message.includes('reverted') || err.message.includes('Cannot repay')) {
+                    log('REVERTED! Did not win enough to repay loan.');
+                    log('No funds lost - transaction rolled back!');
+                } else {
+                    log('ERROR: ' + (err.reason || err.message));
+                }
+            }
+        }
+
+        // Check for existing deployment
+        const saved = localStorage.getItem('flashSlotsTestnet');
+        if (saved) {
+            document.getElementById('status').textContent =
+                'Found existing contract: ' + saved + '\n\nClick Deploy for a new one, or use existing.';
+        }
+    </script>
+</body>
+</html>

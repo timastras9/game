@@ -1,11 +1,25 @@
-// Flash Slots - RBTC Edition with Bonus Features
+// Flash Slots - RBTC Edition with Smart Contract Integration
 
-// Symbols: Higher chance of wins!
+// Contract ABI (key functions only)
+const FLASH_SLOTS_ABI = [
+    "function houseBank() view returns (uint256)",
+    "function flashLoanSpin(uint256 loanAmount, uint256 betAmount, uint256 numSpins) external",
+    "function spin() external payable",
+    "function deposit() external payable",
+    "function getHouseBank() external view returns (uint256)",
+    "event Spin(address indexed player, uint256 bet, uint8[3] result, uint256 payout)",
+    "event FlashLoan(address indexed borrower, uint256 amount, uint256 fee)"
+];
+
+// Contract address (update after deployment)
+let CONTRACT_ADDRESS = localStorage.getItem('flashSlotsContract') || '';
+
+// Symbols
 const SYMBOLS = ['🍒', '🍋', '🍀', '💎', '7️⃣', '⭐', '🎁', '👑'];
-// Weights: Cherry most common, Crown rarest
-const SYMBOL_WEIGHTS = [20, 18, 16, 14, 12, 10, 7, 3]; // Easy mode - more balanced
+const SYMBOL_MAP = { 0: '🍒', 1: '🍋', 2: '🍀', 3: '💎', 4: '7️⃣', 5: '⭐', 6: '🎁', 7: '👑' };
+const SYMBOL_WEIGHTS = [20, 18, 16, 14, 12, 10, 7, 3];
 
-// Payouts (multiplier)
+// Payouts
 const PAYOUTS = {
     '👑👑👑': { mult: 500, type: 'jackpot', name: 'MEGA JACKPOT!' },
     '7️⃣7️⃣7️⃣': { mult: 100, type: 'mega', name: 'SUPER WIN!' },
@@ -18,7 +32,7 @@ const PAYOUTS = {
 };
 
 // Game State
-let balance = 1.0; // 1 RBTC starting
+let balance = 1.0;
 let bet = 0.001;
 let betIndex = 2;
 const BET_AMOUNTS = [0.0001, 0.0005, 0.001, 0.005, 0.01, 0.05, 0.1];
@@ -32,15 +46,17 @@ let totalWon = 0;
 let autoSpinActive = false;
 let autoSpinInterval = null;
 
-// Wallet State
+// Wallet & Contract State
 let walletConnected = false;
 let userAddress = null;
 let provider = null;
 let signer = null;
+let contract = null;
+let contractConnected = false;
 
 // RSK Mainnet Config
 const RSK_MAINNET = {
-    chainId: '0x1e', // 30
+    chainId: '0x1e',
     chainName: 'RSK Mainnet',
     rpcUrls: ['https://public-node.rsk.co'],
     nativeCurrency: { name: 'RBTC', symbol: 'RBTC', decimals: 18 },
@@ -56,9 +72,9 @@ const bonusFill = document.getElementById('bonus-fill');
 const multiplierEl = document.getElementById('current-multiplier');
 const multiplierBox = document.getElementById('multiplier-box');
 const winDisplay = document.getElementById('win-display');
-const winAmount = document.getElementById('win-amount');
+const winAmountEl = document.getElementById('win-amount');
 const bonusOverlay = document.getElementById('bonus-overlay');
-const freeSpinsCount = document.getElementById('free-spins-count');
+const freeSpinsCountEl = document.getElementById('free-spins-count');
 const connectBtn = document.getElementById('connect-wallet');
 const cashoutBtn = document.getElementById('cashout-btn');
 
@@ -68,7 +84,7 @@ const reels = [
     document.getElementById('reel3')
 ];
 
-// Weighted random
+// Utility functions
 function getRandomSymbol() {
     const total = SYMBOL_WEIGHTS.reduce((a, b) => a + b, 0);
     let rand = Math.random() * total;
@@ -79,12 +95,10 @@ function getRandomSymbol() {
     return SYMBOLS[0];
 }
 
-// Format balance
 function formatBalance(val) {
     return val.toFixed(6);
 }
 
-// Update UI
 function updateDisplay() {
     balanceEl.textContent = formatBalance(balance);
     betAmountEl.textContent = bet.toFixed(4);
@@ -100,7 +114,6 @@ function updateDisplay() {
     }
 }
 
-// Particles effect
 function createParticles(emoji, count = 20) {
     for (let i = 0; i < count; i++) {
         const particle = document.createElement('div');
@@ -115,56 +128,41 @@ function createParticles(emoji, count = 20) {
     }
 }
 
-// Show win display
 function showWin(text, amount, type = 'win') {
     const winText = winDisplay.querySelector('.win-text');
     winText.textContent = text;
     winText.className = 'win-text ' + type;
-    winAmount.textContent = `+${formatBalance(amount)} RBTC`;
+    winAmountEl.textContent = `+${formatBalance(amount)} RBTC`;
     winDisplay.classList.remove('hidden');
-
-    setTimeout(() => {
-        winDisplay.classList.add('hidden');
-    }, 2500);
+    setTimeout(() => winDisplay.classList.add('hidden'), 2500);
 }
 
-// Trigger bonus round
 function triggerBonus() {
-    freeSpins = 10 + Math.floor(Math.random() * 5); // 10-15 free spins
+    freeSpins = 10 + Math.floor(Math.random() * 5);
     freeSpinMultiplier = 3;
     currentMultiplier = freeSpinMultiplier;
     multiplierBox.classList.add('active');
 
     bonusOverlay.classList.remove('hidden');
-    freeSpinsCount.textContent = `${freeSpins} FREE SPINS`;
+    freeSpinsCountEl.textContent = `${freeSpins} FREE SPINS`;
 
     createParticles('🎁', 30);
     createParticles('⭐', 20);
 
     document.getElementById('bonus-feature').classList.add('active');
-
-    setTimeout(() => {
-        bonusOverlay.classList.add('hidden');
-    }, 3000);
+    setTimeout(() => bonusOverlay.classList.add('hidden'), 3000);
 }
 
-// Check for win
 function checkWin(results) {
     const combo = results.join('');
     const wildSymbol = '⭐';
 
-    // Check exact matches first
-    if (PAYOUTS[combo]) {
-        return PAYOUTS[combo];
-    }
+    if (PAYOUTS[combo]) return PAYOUTS[combo];
 
-    // Check with wilds
     const hasWild = results.includes(wildSymbol);
     if (hasWild) {
-        // Count non-wild symbols
         const nonWilds = results.filter(s => s !== wildSymbol);
         if (nonWilds.length <= 1) {
-            // 2+ wilds - check what they could match
             const targetSymbol = nonWilds[0] || '7️⃣';
             const fakeCombo = targetSymbol + targetSymbol + targetSymbol;
             if (PAYOUTS[fakeCombo]) {
@@ -172,8 +170,7 @@ function checkWin(results) {
                 setTimeout(() => document.getElementById('wild-feature').classList.remove('active'), 2000);
                 return { ...PAYOUTS[fakeCombo], wild: true };
             }
-        } else if (nonWilds[0] === nonWilds[1] || (nonWilds.length === 1)) {
-            // 1 wild + 2 matching
+        } else if (nonWilds[0] === nonWilds[1]) {
             const targetSymbol = nonWilds[0];
             const fakeCombo = targetSymbol + targetSymbol + targetSymbol;
             if (PAYOUTS[fakeCombo]) {
@@ -184,17 +181,14 @@ function checkWin(results) {
         }
     }
 
-    // Check for 2 cherries
     if (results[0] === '🍒' && results[1] === '🍒') {
         return { mult: 2, type: 'small', name: 'Cherry Pair!' };
     }
 
-    // Check for any pair (easy mode bonus)
     if (results[0] === results[1] || results[1] === results[2]) {
         return { mult: 1.5, type: 'small', name: 'Pair!' };
     }
 
-    // Scatter bonus - any 2 diamonds
     const diamondCount = results.filter(s => s === '💎').length;
     if (diamondCount >= 2) {
         document.getElementById('scatter-feature').classList.add('active');
@@ -205,7 +199,6 @@ function checkWin(results) {
     return null;
 }
 
-// Spin a single reel
 function spinReel(reel, finalSymbol, delay) {
     return new Promise(resolve => {
         setTimeout(() => {
@@ -219,7 +212,6 @@ function spinReel(reel, finalSymbol, delay) {
             const interval = setInterval(() => {
                 symbol.textContent = getRandomSymbol();
                 spins++;
-
                 if (spins >= maxSpins) {
                     clearInterval(interval);
                     reel.classList.remove('spinning');
@@ -231,7 +223,7 @@ function spinReel(reel, finalSymbol, delay) {
     });
 }
 
-// Main spin function
+// Main spin - uses contract if connected, otherwise simulation
 async function spin() {
     if (isSpinning) return;
 
@@ -239,48 +231,71 @@ async function spin() {
 
     if (!isFree && balance < bet) {
         messageEl.textContent = 'Not enough RBTC!';
-        messageEl.className = 'message';
         return;
     }
 
     isSpinning = true;
     spinBtn.disabled = true;
     messageEl.textContent = '';
-    messageEl.className = 'message';
     winDisplay.classList.add('hidden');
 
-    // Deduct bet (unless free spin)
-    if (!isFree) {
-        balance -= bet;
-    } else {
-        freeSpins--;
-    }
-    updateDisplay();
-
-    // Generate results (slightly biased toward wins in easy mode)
     let results;
-    const luckBoost = Math.random();
+    let contractPayout = 0;
 
-    if (luckBoost > 0.85) {
-        // 15% chance of guaranteed pair or better
-        const symbol = getRandomSymbol();
-        if (Math.random() > 0.5) {
-            results = [symbol, symbol, getRandomSymbol()];
-        } else {
-            results = [getRandomSymbol(), symbol, symbol];
+    // Use smart contract if connected
+    if (contractConnected && walletConnected) {
+        try {
+            messageEl.textContent = 'Sending transaction...';
+
+            const betWei = ethers.utils.parseEther(bet.toString());
+            const tx = await contract.spin({ value: betWei });
+
+            messageEl.textContent = 'Waiting for confirmation...';
+            const receipt = await tx.wait();
+
+            // Parse Spin event
+            const spinEvent = receipt.events?.find(e => e.event === 'Spin');
+            if (spinEvent) {
+                const [player, betAmt, resultArray, payout] = spinEvent.args;
+                results = resultArray.map(r => SYMBOL_MAP[r] || '🍒');
+                contractPayout = parseFloat(ethers.utils.formatEther(payout));
+            } else {
+                results = [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()];
+            }
+
+            // Refresh balance
+            const newBalance = await provider.getBalance(userAddress);
+            balance = parseFloat(ethers.utils.formatEther(newBalance));
+
+        } catch (err) {
+            console.error('Contract spin failed:', err);
+            messageEl.textContent = 'Transaction failed: ' + (err.reason || err.message);
+            isSpinning = false;
+            spinBtn.disabled = false;
+            return;
         }
-    } else if (luckBoost > 0.97) {
-        // 3% chance of three of a kind
-        const symbol = getRandomSymbol();
-        results = [symbol, symbol, symbol];
     } else {
-        results = [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()];
+        // Simulation mode
+        if (!isFree) balance -= bet;
+        else freeSpins--;
+
+        const luckBoost = Math.random();
+        if (luckBoost > 0.85) {
+            const symbol = getRandomSymbol();
+            results = Math.random() > 0.5
+                ? [symbol, symbol, getRandomSymbol()]
+                : [getRandomSymbol(), symbol, symbol];
+        } else if (luckBoost > 0.97) {
+            const symbol = getRandomSymbol();
+            results = [symbol, symbol, symbol];
+        } else {
+            results = [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()];
+        }
     }
 
-    // Clear previous win animations
+    updateDisplay();
     reels.forEach(r => r.classList.remove('win'));
 
-    // Spin reels with stagger
     await Promise.all([
         spinReel(reels[0], results[0], 0),
         spinReel(reels[1], results[1], 150),
@@ -294,14 +309,12 @@ async function spin() {
         reels.forEach(r => r.classList.add('win'));
 
         if (win.type === 'bonus') {
-            // Trigger free spins bonus
             triggerBonus();
             messageEl.textContent = 'BONUS TRIGGERED!';
             messageEl.className = 'message bonus';
         } else if (win.type === 'jackpot') {
-            // Jackpot!
-            const winAmt = bet * win.mult * currentMultiplier;
-            balance += winAmt;
+            const winAmt = contractConnected ? contractPayout : bet * win.mult * currentMultiplier;
+            if (!contractConnected) balance += winAmt;
             totalWon += winAmt;
             showWin(win.name, winAmt, 'jackpot');
             createParticles('👑', 50);
@@ -311,8 +324,8 @@ async function spin() {
             messageEl.textContent = `JACKPOT! +${formatBalance(winAmt)} RBTC!`;
             messageEl.className = 'message win';
         } else {
-            const winAmt = bet * win.mult * currentMultiplier;
-            balance += winAmt;
+            const winAmt = contractConnected ? contractPayout : bet * win.mult * currentMultiplier;
+            if (!contractConnected) balance += winAmt;
             totalWon += winAmt;
 
             if (win.type === 'mega' || win.type === 'big') {
@@ -324,7 +337,6 @@ async function spin() {
             messageEl.className = 'message win';
         }
 
-        // Increase bonus meter
         bonusMeter = Math.min(100, bonusMeter + 10);
         if (bonusMeter >= 100) {
             bonusMeter = 0;
@@ -335,7 +347,6 @@ async function spin() {
         bonusMeter = Math.max(0, bonusMeter - 2);
     }
 
-    // End free spins
     if (freeSpins === 0 && isFree) {
         currentMultiplier = 1;
         freeSpinMultiplier = 1;
@@ -349,9 +360,51 @@ async function spin() {
     isSpinning = false;
     spinBtn.disabled = false;
 
-    // Auto spin continue
     if (autoSpinActive && balance >= bet) {
         autoSpinInterval = setTimeout(spin, 1000);
+    }
+}
+
+// Flash Loan Spin - borrow, play, repay in one tx
+async function flashLoanSpin() {
+    if (!contractConnected || !walletConnected) {
+        messageEl.textContent = 'Connect wallet & contract first!';
+        return;
+    }
+
+    try {
+        const houseBank = await contract.getHouseBank();
+        const maxLoan = houseBank.div(2); // Borrow up to 50% of house bank
+
+        const loanAmount = maxLoan;
+        const betAmount = ethers.utils.parseEther(bet.toString());
+        const numSpins = 5;
+
+        messageEl.textContent = `Flash loan: borrowing ${ethers.utils.formatEther(loanAmount)} RBTC...`;
+
+        const tx = await contract.flashLoanSpin(loanAmount, betAmount, numSpins);
+        const receipt = await tx.wait();
+
+        // Check events for results
+        const flashEvent = receipt.events?.find(e => e.event === 'FlashLoan');
+        if (flashEvent) {
+            messageEl.textContent = `Flash loan success! Fee paid: ${ethers.utils.formatEther(flashEvent.args.fee)} RBTC`;
+            messageEl.className = 'message win';
+            createParticles('⚡', 30);
+        }
+
+        // Refresh balance
+        const newBalance = await provider.getBalance(userAddress);
+        balance = parseFloat(ethers.utils.formatEther(newBalance));
+        updateDisplay();
+
+    } catch (err) {
+        console.error('Flash loan failed:', err);
+        if (err.reason?.includes('Cannot repay')) {
+            messageEl.textContent = 'Flash loan reverted - didn\'t win enough to repay!';
+        } else {
+            messageEl.textContent = 'Flash loan failed: ' + (err.reason || err.message);
+        }
     }
 }
 
@@ -381,14 +434,10 @@ document.getElementById('max-bet').addEventListener('click', () => {
 document.getElementById('auto-spin').addEventListener('click', (e) => {
     autoSpinActive = !autoSpinActive;
     e.target.classList.toggle('active');
-    if (autoSpinActive && !isSpinning) {
-        spin();
-    } else {
-        clearTimeout(autoSpinInterval);
-    }
+    if (autoSpinActive && !isSpinning) spin();
+    else clearTimeout(autoSpinInterval);
 });
 
-// Spin button & keyboard
 spinBtn.addEventListener('click', spin);
 document.addEventListener('keydown', (e) => {
     if (e.code === 'Space') {
@@ -397,7 +446,7 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-// MetaMask Wallet Connection
+// Wallet Connection
 async function connectWallet() {
     if (typeof window.ethereum === 'undefined') {
         alert('MetaMask not detected! Please install MetaMask.');
@@ -406,18 +455,15 @@ async function connectWallet() {
     }
 
     try {
-        // Request account access
         const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
         userAddress = accounts[0];
 
-        // Check/switch to RSK network
         try {
             await window.ethereum.request({
                 method: 'wallet_switchEthereumChain',
                 params: [{ chainId: RSK_MAINNET.chainId }]
             });
         } catch (switchError) {
-            // Network not added, add it
             if (switchError.code === 4902) {
                 await window.ethereum.request({
                     method: 'wallet_addEthereumChain',
@@ -429,7 +475,6 @@ async function connectWallet() {
         provider = new ethers.providers.Web3Provider(window.ethereum);
         signer = provider.getSigner();
 
-        // Get RBTC balance
         const rbtcBalance = await provider.getBalance(userAddress);
         balance = parseFloat(ethers.utils.formatEther(rbtcBalance));
 
@@ -437,31 +482,74 @@ async function connectWallet() {
         connectBtn.textContent = `${userAddress.slice(0, 6)}...${userAddress.slice(-4)}`;
         connectBtn.classList.add('connected');
 
+        // Try to connect to contract
+        if (CONTRACT_ADDRESS) {
+            await connectContract();
+        } else {
+            // Prompt for contract address
+            const addr = prompt('Enter FlashSlots contract address (or leave empty for simulation mode):');
+            if (addr && ethers.utils.isAddress(addr)) {
+                CONTRACT_ADDRESS = addr;
+                localStorage.setItem('flashSlotsContract', addr);
+                await connectContract();
+            }
+        }
+
         updateDisplay();
         messageEl.textContent = `Connected! Balance: ${formatBalance(balance)} RBTC`;
         messageEl.className = 'message win';
 
     } catch (err) {
         console.error('Wallet connection failed:', err);
-        messageEl.textContent = 'Connection failed. Try again.';
+        messageEl.textContent = 'Connection failed: ' + err.message;
     }
 }
 
-// Cash out (simulated for now)
+async function connectContract() {
+    try {
+        contract = new ethers.Contract(CONTRACT_ADDRESS, FLASH_SLOTS_ABI, signer);
+        const houseBank = await contract.getHouseBank();
+        contractConnected = true;
+
+        const jackpot = parseFloat(ethers.utils.formatEther(houseBank)) * 0.5;
+        document.getElementById('jackpot-amount').textContent = `${jackpot.toFixed(4)} RBTC`;
+
+        messageEl.textContent = `Contract connected! House bank: ${ethers.utils.formatEther(houseBank)} RBTC`;
+        messageEl.className = 'message win';
+    } catch (err) {
+        console.error('Contract connection failed:', err);
+        contractConnected = false;
+        messageEl.textContent = 'Contract not found. Running in simulation mode.';
+    }
+}
+
+// Cash Out - send RBTC to user
 async function cashOut() {
-    if (totalWon <= 0) {
-        messageEl.textContent = 'Nothing to cash out yet!';
+    if (!walletConnected) {
+        messageEl.textContent = 'Connect wallet first!';
         return;
     }
 
-    messageEl.textContent = `Cashing out ${formatBalance(totalWon)} RBTC...`;
+    if (totalWon <= 0 && !contractConnected) {
+        messageEl.textContent = 'Nothing to cash out! Win some RBTC first.';
+        return;
+    }
 
-    // Simulate transaction
-    await new Promise(r => setTimeout(r, 2000));
+    if (contractConnected) {
+        // Real cashout from contract winnings
+        messageEl.textContent = 'Winnings are already in your wallet from contract!';
+        messageEl.className = 'message win';
+        createParticles('💰', 30);
+        return;
+    }
+
+    // Simulation mode - show what would happen
+    messageEl.textContent = `Simulation: Would send ${formatBalance(totalWon)} RBTC`;
+
+    await new Promise(r => setTimeout(r, 1500));
 
     const txHash = '0x' + Array(64).fill(0).map(() => Math.floor(Math.random() * 16).toString(16)).join('');
-
-    messageEl.innerHTML = `Sent! <a href="https://explorer.rsk.co/tx/${txHash}" target="_blank" style="color: #00ffff;">View TX</a>`;
+    messageEl.innerHTML = `Simulated TX: <a href="https://explorer.rsk.co/tx/${txHash}" target="_blank" style="color: #00ffff;">${txHash.slice(0, 20)}...</a>`;
     messageEl.className = 'message win';
 
     createParticles('💰', 30);
@@ -473,5 +561,9 @@ cashoutBtn.addEventListener('click', cashOut);
 
 // Initialize
 updateDisplay();
-console.log('Flash Slots loaded! Starting balance: 1.0 RBTC');
-console.log('Connect MetaMask for real RBTC gameplay!');
+console.log('Flash Slots loaded!');
+console.log('Simulation mode active. Connect MetaMask + deploy contract for real RBTC.');
+
+if (CONTRACT_ADDRESS) {
+    console.log('Contract address saved:', CONTRACT_ADDRESS);
+}

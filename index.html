@@ -3,62 +3,140 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lightning Slots</title>
+    <title>Flash Slots - RBTC</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="slot-machine">
-        <h1>⚡ Lightning Slots ⚡</h1>
-
-        <div class="balance-display">
-            <span class="label">Bank:</span>
-            <span id="balance">1,000,000</span>
-            <span class="sats">sats</span>
-        </div>
-
-        <div class="reels-container">
-            <div class="reel" id="reel1">
-                <div class="symbol">🍒</div>
+    <div class="game-container">
+        <div class="slot-machine">
+            <div class="header">
+                <h1>FLASH SLOTS</h1>
+                <div class="subtitle">Play with Flash Loans on RSK</div>
             </div>
-            <div class="reel" id="reel2">
-                <div class="symbol">🍒</div>
+
+            <div class="jackpot-display">
+                <div class="jackpot-label">MEGA JACKPOT</div>
+                <div id="jackpot-amount" class="jackpot-amount">0.5 RBTC</div>
             </div>
-            <div class="reel" id="reel3">
-                <div class="symbol">🍒</div>
+
+            <div class="balance-bar">
+                <div class="balance-item">
+                    <span class="label">Balance</span>
+                    <span id="balance" class="value">1.000000</span>
+                    <span class="unit">RBTC</span>
+                </div>
+                <div class="balance-item bonus-meter">
+                    <span class="label">Bonus</span>
+                    <div class="bonus-bar">
+                        <div id="bonus-fill" class="bonus-fill"></div>
+                    </div>
+                </div>
+                <div class="balance-item multiplier-display" id="multiplier-box">
+                    <span class="label">Multiplier</span>
+                    <span id="current-multiplier" class="multiplier-value">1x</span>
+                </div>
             </div>
-        </div>
 
-        <div class="bet-controls">
-            <button id="bet-down" class="bet-btn">-</button>
-            <div class="bet-display">
-                <span class="label">Bet:</span>
-                <span id="bet-amount">100</span>
-                <span class="sats">sats</span>
+            <div class="reels-frame">
+                <div class="win-line left"></div>
+                <div class="reels-container">
+                    <div class="reel" id="reel1">
+                        <div class="reel-strip">
+                            <div class="symbol">🍒</div>
+                        </div>
+                    </div>
+                    <div class="reel" id="reel2">
+                        <div class="reel-strip">
+                            <div class="symbol">🍒</div>
+                        </div>
+                    </div>
+                    <div class="reel" id="reel3">
+                        <div class="reel-strip">
+                            <div class="symbol">🍒</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="win-line right"></div>
             </div>
-            <button id="bet-up" class="bet-btn">+</button>
-        </div>
 
-        <button id="spin-btn" class="spin-button">SPIN</button>
+            <div id="win-display" class="win-display hidden">
+                <div class="win-text">BIG WIN!</div>
+                <div id="win-amount" class="win-amount">+0.05 RBTC</div>
+            </div>
 
-        <div id="message" class="message"></div>
+            <div id="bonus-overlay" class="bonus-overlay hidden">
+                <div class="bonus-content">
+                    <div class="bonus-title">🎰 FREE SPINS BONUS! 🎰</div>
+                    <div id="free-spins-count" class="free-spins-count">10 FREE SPINS</div>
+                    <div class="bonus-multiplier">ALL WINS 3X!</div>
+                </div>
+            </div>
 
-        <div class="cashout-section">
-            <button id="deposit-btn" class="deposit-button">Deposit 100k</button>
-            <button id="cashout-btn" class="cashout-button">Cash Out</button>
-            <div id="cashout-status" class="cashout-status"></div>
-        </div>
+            <div class="controls">
+                <div class="bet-section">
+                    <button id="bet-down" class="bet-btn">−</button>
+                    <div class="bet-display">
+                        <span class="label">BET</span>
+                        <span id="bet-amount">0.001</span>
+                        <span class="unit">RBTC</span>
+                    </div>
+                    <button id="bet-up" class="bet-btn">+</button>
+                </div>
 
-        <div class="paytable">
-            <h3>Payouts</h3>
-            <div class="payout-row"><span>7️⃣ 7️⃣ 7️⃣</span><span>50x</span></div>
-            <div class="payout-row"><span>💎 💎 💎</span><span>25x</span></div>
-            <div class="payout-row"><span>🍀 🍀 🍀</span><span>10x</span></div>
-            <div class="payout-row"><span>🍋 🍋 🍋</span><span>5x</span></div>
-            <div class="payout-row"><span>🍒 🍒 🍒</span><span>3x</span></div>
-            <div class="payout-row"><span>🍒 🍒 ✖️</span><span>2x</span></div>
+                <button id="spin-btn" class="spin-button">
+                    <span class="spin-text">SPIN</span>
+                </button>
+
+                <div class="auto-section">
+                    <button id="auto-spin" class="auto-btn">AUTO</button>
+                    <button id="max-bet" class="max-btn">MAX</button>
+                </div>
+            </div>
+
+            <div id="message" class="message"></div>
+
+            <div class="features-bar">
+                <div class="feature" id="wild-feature">
+                    <span class="feature-icon">⭐</span>
+                    <span class="feature-name">WILDS</span>
+                </div>
+                <div class="feature" id="scatter-feature">
+                    <span class="feature-icon">💎</span>
+                    <span class="feature-name">SCATTER</span>
+                </div>
+                <div class="feature" id="bonus-feature">
+                    <span class="feature-icon">🎁</span>
+                    <span class="feature-name">BONUS</span>
+                </div>
+                <div class="feature" id="jackpot-feature">
+                    <span class="feature-icon">👑</span>
+                    <span class="feature-name">JACKPOT</span>
+                </div>
+            </div>
+
+            <div class="paytable">
+                <h3>PAYOUTS</h3>
+                <div class="payout-grid">
+                    <div class="payout-item"><span>👑👑👑</span><span class="payout-value">JACKPOT</span></div>
+                    <div class="payout-item"><span>7️⃣7️⃣7️⃣</span><span class="payout-value">100x</span></div>
+                    <div class="payout-item"><span>⭐⭐⭐</span><span class="payout-value">50x</span></div>
+                    <div class="payout-item"><span>💎💎💎</span><span class="payout-value">25x</span></div>
+                    <div class="payout-item"><span>🍀🍀🍀</span><span class="payout-value">15x</span></div>
+                    <div class="payout-item"><span>🍋🍋🍋</span><span class="payout-value">10x</span></div>
+                    <div class="payout-item"><span>🍒🍒🍒</span><span class="payout-value">5x</span></div>
+                    <div class="payout-item special"><span>🎁🎁🎁</span><span class="payout-value">FREE SPINS</span></div>
+                </div>
+                <div class="wild-info">⭐ WILD substitutes for any symbol!</div>
+            </div>
+
+            <div class="wallet-section">
+                <button id="connect-wallet" class="wallet-btn">Connect Wallet</button>
+                <button id="cashout-btn" class="cashout-btn">Cash Out</button>
+            </div>
         </div>
     </div>
 
+    <script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js"></script>
     <script src="game.js"></script>
 </body>
 </html>

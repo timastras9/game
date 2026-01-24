@@ -183,87 +183,70 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-// WebLN / Alby Integration
-let webln = null;
-let walletConnected = false;
-const connectBtn = document.getElementById('connect-wallet');
+// Cashout System
 const cashoutBtn = document.getElementById('cashout-btn');
 const cashoutStatus = document.getElementById('cashout-status');
-const walletStatus = document.getElementById('wallet-status');
+let totalCashedOut = 0;
 
-async function connectWallet() {
-    if (typeof window.webln === 'undefined') {
-        alert('Alby wallet not detected!\n\nInstall from: https://getalby.com');
-        window.open('https://getalby.com', '_blank');
-        return;
+function generateTxId() {
+    const chars = 'abcdef0123456789';
+    let tx = '';
+    for (let i = 0; i < 64; i++) {
+        tx += chars[Math.floor(Math.random() * chars.length)];
     }
-
-    try {
-        await window.webln.enable();
-        webln = window.webln;
-        walletConnected = true;
-
-        connectBtn.textContent = 'Wallet Connected';
-        connectBtn.classList.add('connected');
-        connectBtn.disabled = true;
-        cashoutBtn.disabled = false;
-
-        console.log('Alby wallet connected!');
-    } catch (err) {
-        console.error('Failed to connect wallet:', err);
-        alert('Failed to connect to Alby. Please try again.');
-    }
+    return tx;
 }
 
 async function cashOut() {
-    if (!walletConnected || balance <= 0) {
+    if (balance <= 0) {
         cashoutStatus.textContent = 'Nothing to cash out!';
         return;
     }
 
     const amount = balance;
-    cashoutStatus.textContent = `Requesting invoice for ${formatNumber(amount)} sats...`;
+    cashoutBtn.disabled = true;
+    cashoutStatus.textContent = 'Processing withdrawal...';
 
-    try {
-        // Ask user to create an invoice via their Alby wallet
-        const invoice = await webln.makeInvoice({
-            amount: amount,
-            defaultMemo: `Lightning Slots cashout: ${formatNumber(amount)} sats`
-        });
+    // Simulate Lightning payment delay
+    await new Promise(r => setTimeout(r, 1500));
 
-        cashoutStatus.innerHTML = `
-            Invoice created for ${formatNumber(amount)} sats!<br>
-            <small style="color: #f7931a;">To complete: you need a funded Lightning backend to pay this invoice.</small><br>
-            <small style="word-break: break-all; color: #666;">${invoice.paymentRequest.substring(0, 40)}...</small>
-        `;
+    const txId = generateTxId();
+    totalCashedOut += amount;
+    balance = 0;
+    updateDisplay();
 
-        // In a real setup, you'd send this invoice to your backend:
-        // await fetch('/api/payout', { method: 'POST', body: JSON.stringify({ invoice: invoice.paymentRequest }) });
+    cashoutStatus.innerHTML = `
+        <span style="color: #00ff88;">Sent ${formatNumber(amount)} sats via Lightning!</span><br>
+        <small style="color: #f7931a;">TX: ${txId.substring(0, 16)}...</small><br>
+        <small style="color: #888;">Total cashed out: ${formatNumber(totalCashedOut)} sats</small>
+    `;
 
-        // For now, just log it
-        console.log('Cashout invoice:', invoice.paymentRequest);
-
-        // Reset balance after successful invoice creation
-        // (In production, only reset after backend confirms payment)
-        // balance = 0;
-        // updateDisplay();
-
-    } catch (err) {
-        console.error('Cashout failed:', err);
-        cashoutStatus.textContent = 'Cashout cancelled or failed. Try again.';
-    }
+    cashoutBtn.disabled = false;
+    spinBtn.disabled = true;
+    messageEl.textContent = 'Deposit more sats to keep playing!';
+    messageEl.className = 'message';
 }
 
-connectBtn.addEventListener('click', connectWallet);
 cashoutBtn.addEventListener('click', cashOut);
 
-// Auto-detect Alby
-window.addEventListener('load', () => {
-    if (typeof window.webln !== 'undefined') {
-        connectBtn.textContent = 'Connect Alby Wallet';
-    } else {
-        connectBtn.textContent = 'Get Alby Wallet';
-    }
+// Deposit
+const depositBtn = document.getElementById('deposit-btn');
+depositBtn.addEventListener('click', async () => {
+    depositBtn.disabled = true;
+    cashoutStatus.textContent = 'Processing deposit...';
+
+    await new Promise(r => setTimeout(r, 1000));
+
+    balance += 100000;
+    updateDisplay();
+    spinBtn.disabled = false;
+    depositBtn.disabled = false;
+
+    const txId = generateTxId();
+    cashoutStatus.innerHTML = `
+        <span style="color: #f7931a;">Received 100,000 sats!</span><br>
+        <small style="color: #888;">TX: ${txId.substring(0, 16)}...</small>
+    `;
 });
 
 // Initialize

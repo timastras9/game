@@ -221,6 +221,25 @@ h1 {
     margin-bottom: 20px;
 }
 
+.deposit-button {
+    padding: 12px 30px;
+    border-radius: 25px;
+    border: 2px solid #f7931a;
+    background: transparent;
+    color: #f7931a;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-right: 10px;
+}
+
+.deposit-button:hover {
+    background: #f7931a;
+    color: #1a1a2e;
+    box-shadow: 0 0 20px rgba(247, 147, 26, 0.4);
+}
+
 .cashout-button {
     padding: 12px 30px;
     border-radius: 25px;

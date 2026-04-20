@@ -104,15 +104,15 @@
         <div class="step" id="fund-step" style="display:none;">
             <h3>Step 3: Fund House Bank</h3>
             <p>Add tRBTC to the house bank (this is what you can win from):</p>
-            <input type="text" id="fund-amount" value="0.01" placeholder="tRBTC">
+            <input type="text" id="fund-amount" value="0.0002" placeholder="tRBTC">
             <button class="secondary" onclick="fundHouseBank()">Fund Contract</button>
         </div>
 
         <div class="step" id="flash-step" style="display:none;">
             <h3>Step 4: Flash Loan Spin!</h3>
             <p>Borrow tRBTC, spin the slots, win or the transaction reverts:</p>
-            <input type="text" id="loan-amount" value="0.005" placeholder="Loan amount">
-            <input type="text" id="bet-amount" value="0.001" placeholder="Bet per spin">
+            <input type="text" id="loan-amount" value="0.0001" placeholder="Loan amount">
+            <input type="text" id="bet-amount" value="0.00002" placeholder="Bet per spin">
             <button class="play" onclick="flashLoanSpin()">Flash Loan Spin!</button>
         </div>
 
@@ -135,7 +135,7 @@
             chainName: 'RSK Testnet',
             rpcUrls: ['https://public-node.testnet.rsk.co'],
             nativeCurrency: { name: 'tRBTC', symbol: 'tRBTC', decimals: 18 },
-            blockExplorerUrls: ['https://explorer.testnet.rsk.co']
+            blockExplorerUrls: ['https://explorer.testnet.rootstock.io']
         };
 
         const CONTRACT_ABI = [
@@ -199,9 +199,9 @@
                 const balance = await provider.getBalance(userAddress);
                 log('Balance: ' + ethers.utils.formatEther(balance) + ' tRBTC');
 
-                if (balance.lt(ethers.utils.parseEther('0.001'))) {
+                if (balance.lt(ethers.utils.parseEther('0.0001'))) {
                     log('');
-                    log('Need tRBTC! Get some from the faucet first.');
+                    log('Need more tRBTC! Get some from the faucet first.');
                     btn.disabled = false;
                     return;
                 }
